@@ -12,7 +12,7 @@
       
       <div class="md:col-span-2 flex flex-col gap-4 lg:gap-8">
         <SelectorBlock @change-generation="(val) => currentGenSettings = val" />
-        <ListBlock :gen-settings="currentGenSettings" @pokemon-selected="updateId" />
+        <ListBlock :gen-settings="currentGenSettings" :selected-id="selectedId" @pokemon-selected="updateId" />
         <NavBlock :current-id="selectedId" @toggle-shiny="handleShinyToggle" @select="updateId" @search="updateId" />
       </div>
     </div>
@@ -32,7 +32,7 @@ const selectedId = ref(1);
 const isShiny = ref(false);
 
 const updateId = (id) => {
-  selectedId.value = id;
+  selectedId.value = Number(id);
 };
 
 const handleShinyToggle = (val) => {

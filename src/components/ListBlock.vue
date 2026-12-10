@@ -1,11 +1,12 @@
 <template>
-  <div class="text-white text-xs md:text-base bg-dark p-2 md:p-4 leading-loose h-36 md:h-[38rem] overflow-y-auto">
+  <div ref="listContainer" class="text-white text-xs md:text-base bg-dark p-2 md:p-4 leading-loose h-36 md:h-[38rem] overflow-y-auto">
     <ul v-if="pokemonList.results">
       <li v-for="pokemon in pokemonList.results" :key="extractId(pokemon.url)">
         <button 
           @click="setPokemon(extractId(pokemon.url))"
+          :data-pokemon-id="extractId(pokemon.url)"
           class="w-full text-left hover:text-accent-pastel transition-colors"
-          :class="{ 'text-accent-candyRed font-bold': activePokemon === extractId(pokemon.url) }"
+          :class="{ 'text-accent-candyRed font-bold': Number(selectedId) === Number(extractId(pokemon.url)) }"
         >
           #{{ extractId(pokemon.url).padStart(3, '0') }} - {{ pokemon.name.toUpperCase() }}
         </button>
@@ -16,18 +17,27 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 
-const props = defineProps(['genSettings']);
+const props = defineProps({
+  genSettings: {
+    type: Object,
+    default: () => ({ offset: 0, limit: 151 })
+  },
+  selectedId: {
+    type: [String, Number],
+    default: 1
+  }
+});
 const emit = defineEmits(['pokemon-selected']);
 
 const pokemonList = ref([]);
-const activePokemon = ref(null);
+const listContainer = ref(null);
 
 const extractId = (url) => url.split('/')[6];
 
 const fetchList = async () => {
-  const { offset, limit } = props.genSettings || { offset: 0, limit: 151 };
+  const { offset, limit } = props.genSettings;
   try {
     const response = await fetch(`https://pokeapi.co/api/v2/pokemon?offset=${offset}&limit=${limit}`);
     const data = await response.json();
@@ -41,12 +51,16 @@ const fetchList = async () => {
   }
 };
 
-watch(() => props.genSettings, fetchList, { deep: true });
-onMounted(fetchList);
+watch(() => props.genSettings, fetchList, { deep: true, immediate: true });
+watch(() => props.selectedId, async () => {
+  await nextTick();
+  const selectedPokemon = listContainer.value?.querySelector(
+    `[data-pokemon-id="${Number(props.selectedId)}"]`,
+  );
+  selectedPokemon?.scrollIntoView?.({ block: 'nearest' });
+}, { flush: 'post', immediate: true });
 
 function setPokemon(id) {
-  activePokemon.value = id;
-  emit('pokemon-selected', id);
-  console.log('Selected Pokémon ID:', id);
+  emit('pokemon-selected', Number(id));
 }
 </script>
